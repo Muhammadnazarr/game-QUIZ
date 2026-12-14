@@ -4,17 +4,9 @@ import { UI } from "./ui.js";
 import { Game } from "./game.js";
 import { Sound } from "./audio.js";
 import { PATCH_NOTES } from "./patchnotes.js";
+import "./menuBackground.js";
 
 (function () {
-  // Deteksi layar sentuh (HP / tablet) -> aktifkan kontrol sentuh & tampilan ringkas
-  const isTouch = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
-    "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  if (isTouch) document.documentElement.classList.add("touch");
-  // Cegah zoom cubit / double-tap zoom di iOS Safari
-  ["gesturestart", "gesturechange", "gestureend"].forEach((t) =>
-    document.addEventListener(t, (e) => e.preventDefault()));
-  document.addEventListener("contextmenu", (e) => { if (isTouch) e.preventDefault(); });
-
   const arena = new Arena(document.getElementById("scene"));
   const ui = new UI();
   const game = new Game(arena, ui);
@@ -98,7 +90,7 @@ import { PATCH_NOTES } from "./patchnotes.js";
     medium: "Seimbang: bloom, bayangan, dan dekorasi latar aktif dengan resolusi sedang.",
     high: "Terbaik: resolusi penuh, anti-aliasing maksimal, dan bayangan lembut. Butuh GPU yang kuat.",
   };
-  const DEFAULTS = { gfx: isTouch ? "low" : "medium", music: 50, sfx: 80 };
+  const DEFAULTS = { gfx: "medium", music: 50, sfx: 80 };
 
   function getGfx() {
     try { const v = localStorage.getItem(GFX_KEY); if (GFX_HINTS[v]) return v; } catch (e) {}
@@ -143,8 +135,44 @@ import { PATCH_NOTES } from "./patchnotes.js";
   });
   $("vol-sfx").addEventListener("change", () => Sound.correct());
 
+  $("btn-intro").addEventListener("click", () => {
+    Sound.unlock();
+    Sound.playMusic("menu");
+    $("screen-modes").classList.remove("pre");
+    $("flash").classList.add("on");
+  });
+  window.addEventListener("keydown", (e) => {
+    const menu = $("screen-modes");
+    if (e.code !== "Enter" || e.repeat || !menu.classList.contains("pre") || menu.classList.contains("hidden")) return;
+    if (e.target.closest && e.target.closest("button")) return;
+    $("btn-intro").click();
+  });
   $("btn-settings").addEventListener("click", () => ui.show("settings"));
-  $("btn-settings-back").addEventListener("click", () => ui.show("modes"));
+  let settingsInGame = false;
+  function openGameSettings() {
+    if (!game.active) return;
+    if (!paused) setPause(true);
+    settingsInGame = true;
+    $("screen-pause").classList.add("hidden");
+    $("screen-settings").classList.add("ingame");
+    $("screen-settings").classList.remove("hidden");
+    $("btn-settings-back").textContent = "← Kembali";
+  }
+  function resetGameSettingsUI() {
+    settingsInGame = false;
+    $("screen-settings").classList.remove("ingame");
+    $("btn-settings-back").textContent = "← Menu utama";
+  }
+  function closeGameSettings() {
+    settingsInGame = false;
+    $("screen-settings").classList.add("hidden");
+    $("screen-settings").classList.remove("ingame");
+    $("btn-settings-back").textContent = "← Menu utama";
+    $("screen-pause").classList.remove("hidden");
+  }
+  $("btn-gear").addEventListener("click", openGameSettings);
+  $("btn-pause-settings").addEventListener("click", openGameSettings);
+  $("btn-settings-back").addEventListener("click", () => { if (settingsInGame) closeGameSettings(); else ui.show("modes"); });
   $("btn-settings-reset").addEventListener("click", () => {
     applyGfx(DEFAULTS.gfx);
     paintSlider("vol-music", "val-music", DEFAULTS.music);
@@ -158,14 +186,8 @@ import { PATCH_NOTES } from "./patchnotes.js";
     Sound.unlock();
     if (game.state === "idle") Sound.playMusic("menu");
   };
-  // iOS hanya mengizinkan audio dari touchend/click, jadi coba di semua event sampai audio benar-benar aktif
-  const audioEvents = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
-  const startAudioOnce = () => {
-    startAudio();
-    if (Sound.isRunning && !Sound.isRunning()) return;
-    audioEvents.forEach((t) => window.removeEventListener(t, startAudioOnce, true));
-  };
-  audioEvents.forEach((t) => window.addEventListener(t, startAudioOnce, true));
+  window.addEventListener("pointerdown", startAudio, { once: true });
+  window.addEventListener("keydown", startAudio, { once: true });
   document.addEventListener("click", (e) => { if (e.target.closest("button")) Sound.click(); });
 
   let lastHover = null;
@@ -381,6 +403,7 @@ import { PATCH_NOTES } from "./patchnotes.js";
     Sound.unlock();
     paused = false;
     ui.showPause(false);
+    resetGameSettingsUI();
     lastSettings = settings;
     Sound.playMusic("battle");
     game.start(settings);
@@ -391,6 +414,7 @@ import { PATCH_NOTES } from "./patchnotes.js";
     game.stop();
     arena.reset();
     ui.showPause(false);
+    resetGameSettingsUI();
     Sound.playMusic("menu");
     ui.show("modes");
   }
@@ -406,6 +430,7 @@ import { PATCH_NOTES } from "./patchnotes.js";
     game.stop();
     arena.reset();
     ui.showPause(false);
+    resetGameSettingsUI();
     Sound.playMusic("menu");
     openLevels(subject);
   });
@@ -417,13 +442,17 @@ import { PATCH_NOTES } from "./patchnotes.js";
     if (on && !game.active) return;
     paused = on;
     Sound.duck(on);
-    ui.showPause(on);
+    ui.showPause(on && !settingsInGame);
   }
 
   window.addEventListener("keydown", (e) => {
     if (e.repeat) return;
     if (e.target && e.target.tagName === "INPUT") return;
 
+    if (settingsInGame) {
+      if (e.code === "Escape") closeGameSettings();
+      return;
+    }
     if (e.code === "Escape" || e.code === "KeyP") {
       setPause(!paused);
       return;
@@ -433,23 +462,6 @@ import { PATCH_NOTES } from "./patchnotes.js";
   });
 
   document.addEventListener("visibilitychange", () => { if (document.hidden) setPause(true); });
-
-  // Kontrol sentuh / klik: ketuk kartu jawaban.
-  // Mode V.S. AI: semua ketukan = Pemain 1. Mode 2 pemain: sisi kiri kartu = Pemain 1, sisi kanan = Pemain 2.
-  $("options").addEventListener("pointerdown", (e) => {
-    if (paused) return;
-    const card = e.target.closest(".opt");
-    if (!card) return;
-    const idx = [...card.parentElement.children].indexOf(card);
-    let p = 0;
-    if (!card.parentElement.classList.contains("vsbot")) {
-      const r = card.getBoundingClientRect();
-      p = e.clientX < r.left + r.width / 2 ? 0 : 1;
-    }
-    if (game.tap(p, idx)) e.preventDefault();
-  });
-
-  $("btn-pause-touch").addEventListener("click", () => setPause(!paused));
 
   let last = performance.now();
   function loop(now) {

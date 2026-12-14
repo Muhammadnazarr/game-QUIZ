@@ -2,15 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#0b1216" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quiz Battle 3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <!-- Three.js disimpan lokal di folder vendor/ supaya game jalan langsung di GitHub Pages tanpa build -->
   <script type="importmap">
@@ -51,16 +47,67 @@
       <div class="options" id="options"></div>
     </div>
 
-    <div class="hint only-kbd">Jeda: <kbd>P</kbd> atau <kbd>Esc</kbd></div>
-    <button id="btn-pause-touch" class="pause-touch only-touch" aria-label="Jeda">⏸</button>
+    <div class="hint">Jeda: <kbd>P</kbd> atau <kbd>Esc</kbd></div>
+    <button class="game-gear" id="btn-gear" title="Pengaturan" aria-label="Pengaturan">⚙️</button>
   </div>
 
   <div id="floaters"></div>
   <div id="banner" class="hidden"></div>
 
-  <div id="screen-modes" class="overlay menu">
+  <!-- latar animasi untuk semua layar menu -->
+  <canvas id="menu-bg" class="hidden" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+
+  <div id="screen-modes" class="overlay menu pre">
+    <div class="menu-stack">
+    <h1 class="sr-only">Quiz Battle</h1>
+    <div class="hero">
+      <img class="hero-p1" src="./assets/char1.webp" alt="" draggable="false" />
+      <div class="hero-logo">
+        <svg viewBox="-30 -5 560 355" aria-hidden="true">
+          <defs>
+            <linearGradient id="es" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#eaffff"/><stop offset=".48" stop-color="#38d8ff"/>
+              <stop offset=".5" stop-color="#078cf5"/><stop offset="1" stop-color="#0a38c9"/>
+            </linearGradient>
+            <linearGradient id="api" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#fffbd1"/><stop offset=".48" stop-color="#ffd21f"/>
+              <stop offset=".5" stop-color="#ff8a00"/><stop offset="1" stop-color="#e92d0c"/>
+            </linearGradient>
+            <linearGradient id="sinar"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <g id="g-quiz"><g transform="translate(40.75 22) scale(1.5 1.4)"><path d="M16 0H60L76 16V78L69 85L80 100L66 112L52 100H16L0 84V16Z M27 24L24 27V73L27 76H49L52 73V27L49 24Z" transform="translate(0 0)"/><path d="M0 0H25V72L29 76H45L49 72V0H74V84L58 100H16L0 84Z" transform="translate(85 0)"/><path d="M0 0H32V88L20 100H0Z" transform="translate(168 0)"/><path d="M0 0H70V22L31 76H70V100H0V78L39 24H0Z" transform="translate(209 0)"/></g></g>
+            <g id="g-battle"><g transform="translate(26.5 196) scale(1 1.18)"><path d="M0 0H56L70 14V39L61 49L72 60V86L58 100H0Z M25 21V39H44V21Z M25 60V79H46V60Z" transform="translate(0 0)"/><path d="M18 0H58L76 18V100H51V74H25V100H0V18Z M25 25V52H51V25Z" transform="translate(81 0)"/><path d="M0 0H66V25H46V100H20V25H0Z" transform="translate(166 0)"/><path d="M0 0H66V25H46V100H20V25H0Z" transform="translate(241 0)"/><path d="M0 0H25V76H60V88L48 100H0Z" transform="translate(316 0)"/><path d="M0 0H62V23H25V39H55V61H25V77H62V88L50 100H0Z" transform="translate(385 0)"/></g></g>
+            <clipPath id="bentuk"><path clip-rule="evenodd" d="M16 0H60L76 16V78L69 85L80 100L66 112L52 100H16L0 84V16Z M27 24L24 27V73L27 76H49L52 73V27L49 24Z" transform="translate(40.75 22) scale(1.5 1.4) translate(0 0)"/><path clip-rule="evenodd" d="M0 0H25V72L29 76H45L49 72V0H74V84L58 100H16L0 84Z" transform="translate(40.75 22) scale(1.5 1.4) translate(85 0)"/><path clip-rule="evenodd" d="M0 0H32V88L20 100H0Z" transform="translate(40.75 22) scale(1.5 1.4) translate(168 0)"/><path clip-rule="evenodd" d="M0 0H70V22L31 76H70V100H0V78L39 24H0Z" transform="translate(40.75 22) scale(1.5 1.4) translate(209 0)"/><path clip-rule="evenodd" d="M0 0H56L70 14V39L61 49L72 60V86L58 100H0Z M25 21V39H44V21Z M25 60V79H46V60Z" transform="translate(26.5 196) scale(1 1.18) translate(0 0)"/><path clip-rule="evenodd" d="M18 0H58L76 18V100H51V74H25V100H0V18Z M25 25V52H51V25Z" transform="translate(26.5 196) scale(1 1.18) translate(81 0)"/><path clip-rule="evenodd" d="M0 0H66V25H46V100H20V25H0Z" transform="translate(26.5 196) scale(1 1.18) translate(166 0)"/><path clip-rule="evenodd" d="M0 0H66V25H46V100H20V25H0Z" transform="translate(26.5 196) scale(1 1.18) translate(241 0)"/><path clip-rule="evenodd" d="M0 0H25V76H60V88L48 100H0Z" transform="translate(26.5 196) scale(1 1.18) translate(316 0)"/><path clip-rule="evenodd" d="M0 0H62V23H25V39H55V61H25V77H62V88L50 100H0Z" transform="translate(26.5 196) scale(1 1.18) translate(385 0)"/></clipPath>
+          </defs>
+          <g transform="translate(34 0) skewX(-10)">
+            <g class="kata quiz">
+          <use href="#g-quiz" class="tepi-luar" transform="translate(0 9)"/>
+          <use href="#g-quiz" class="tepi-luar"/>
+          <use href="#g-quiz" class="tepi-putih"/>
+          <use href="#g-quiz" class="tepi-dalam"/>
+          <use href="#g-quiz" fill="url(#es)" fill-rule="evenodd"/>
+            </g>
+            <g class="kata battle">
+          <use href="#g-battle" class="tepi-luar" transform="translate(0 9)"/>
+          <use href="#g-battle" class="tepi-luar"/>
+          <use href="#g-battle" class="tepi-putih"/>
+          <use href="#g-battle" class="tepi-dalam"/>
+          <use href="#g-battle" fill="url(#api)" fill-rule="evenodd"/>
+            </g>
+            <g clip-path="url(#bentuk)"><rect class="kilau" x="-160" y="0" width="90" height="340" fill="url(#sinar)"/></g>
+            <!-- garis tebasan pedang -->
+            <path class="tebasan" d="M-5 190 L505 168 L300 183 Z"/>
+          </g>
+        </svg>
+      </div>
+      <img class="hero-p2" src="./assets/char2.webp" alt="" draggable="false" />
+    </div>
+    <p class="slogan"><i></i>ADU PINTAR, JADI JUARA!<i></i></p>
+    <button class="start-btn" id="btn-intro">&#9654;&ensp;MULAI</button>
+    <p class="press-hint">Tekan ENTER untuk bermain</p>
     <div class="card wide">
-      <h1>QUIZ <span>BATTLE</span></h1>
       <p class="sub">Pilih mode permainan</p>
       <div class="mode-grid">
         <button class="mode" id="mode-bot" style="--c:#46f08a">
@@ -78,6 +125,7 @@
         <button class="patch-btn" id="btn-settings">⚙️ Setting</button>
         <button class="patch-btn" id="btn-patch">📜 Patch Note <span id="ver-label"></span></button>
       </div>
+    </div>
     </div>
   </div>
 
@@ -143,7 +191,7 @@
       </div>
       <div class="level-grid" id="level-grid"></div>
 
-      <p class="rules"><span class="only-kbd">Tombol jawab: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> = pilihan 1–4.</span><span class="only-touch">Ketuk jawaban yang benar.</span>
+      <p class="rules">Tombol jawab: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> = pilihan 1–4.
         Jawab benar lebih cepat dari AI untuk menyerang. Menang untuk membuka level berikutnya!</p>
     </div>
   </div>
@@ -187,11 +235,10 @@
         </div>
       </div>
 
-      <div class="controls only-kbd">
+      <div class="controls">
         <div class="ctrl p1"><b>Pemain 1</b> (kiri)<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> = pilihan 1–4</div>
         <div class="ctrl p2"><b>Pemain 2</b> (kanan)<br><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> = pilihan 1–4</div>
       </div>
-      <p class="rules only-touch">Di HP/tablet: <b style="color:var(--p1)">Pemain 1</b> mengetuk sisi <b>kiri</b> kartu jawaban, <b style="color:var(--p2)">Pemain 2</b> mengetuk sisi <b>kanan</b>. Paling enak dimainkan dengan HP diputar mendatar (landscape).</p>
       <p class="rules">Soal yang sama muncul untuk kedua pemain. Siapa yang menjawab benar lebih dulu menyerang lawan —
         makin cepat, makin besar damage. Jawab benar berturut-turut untuk combo: bar HP makin tebal dan nyawa terisi sedikit demi sedikit.
         Jawaban salah membuatmu terkunci sebentar!</p>
@@ -204,6 +251,7 @@
     <div class="card small">
       <h2>Jeda</h2>
       <button class="big" id="btn-resume">Lanjutkan</button>
+      <button class="ghost" id="btn-pause-settings">⚙️ Setting</button>
       <button class="ghost" id="btn-quit">Menu utama</button>
     </div>
   </div>

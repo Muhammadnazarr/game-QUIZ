@@ -3,6 +3,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { CONFIG } from "./config.js";
+import { FIGHTER_MODELS, FIGHTER_GROUPS } from "./fighterModels.js";
 
 
 const THEMES = {
@@ -51,33 +52,6 @@ const THEMES = {
     floor: { pattern: "batik", base: "#1c0b10", line: "rgba(245,176,90,0.5)", major: "rgba(255,210,122,0.95)", dot: "#ffd27a", side: 0x2a1015, emissive: 0xc0452a },
     prop: "candi",
   },
-  indonesia: {
-    sky: ["#14080a", "#34121a", "#7a2230", "#c8453a", "#f2a27a"], fog: 0x2e1015,
-    sun: 0xff8a6a, sunOpacity: 0.6, ridges: [0x5a2230, 0x421923, 0x2c1018],
-    ring: [0xff8a6a, 0xf2d0a0], arcs: [0xe0553b, 0xffe0c0], dust: 0xffc4a8, pillar: 0x3a1820,
-    amb: 0xf0d0c8, hemi: 0xffe0d4,
-    symbols: ["A", "B", "ng", "ny", "“ ”", "?", "!", "📖", "✒", "Aa"], symColors: ["#ffe0c0", "#ff8a6a", "#f2d0a0"],
-    floor: { pattern: "checker", base: "#1a0a0e", line: "rgba(255,138,106,0.5)", major: "rgba(255,224,192,0.95)", dot: "#ffe0c0", side: 0x2a1015, emissive: 0xc0352a },
-    prop: "temple",
-  },
-  inggris: {
-    sky: ["#060b1a", "#101c3a", "#26407a", "#5a78c8", "#b8c8f2"], fog: 0x14224a,
-    sun: 0xd0dcff, sunOpacity: 0.5, ridges: [0x26366a, 0x1a284e, 0x101a38],
-    ring: [0x9ab4ff, 0xe0e8ff], arcs: [0x6f8cff, 0xffffff], dust: 0xd0dcff, pillar: 0x182444,
-    amb: 0xd0d8f0, hemi: 0xe0e8ff,
-    symbols: ["A", "Z", "the", "is", "and", "?", "“ ”", "ABC", "ing", "ed"], symColors: ["#ffffff", "#9ab4ff", "#d0dcff"],
-    floor: { pattern: "grid", base: "#0a1030", line: "rgba(130,160,255,0.3)", major: "rgba(200,215,255,0.95)", dot: "#d0dcff", side: 0x0b1030, emissive: 0x3a58ff },
-    prop: "globe",
-  },
-  jepang: {
-    sky: ["#14060e", "#3a1028", "#7a2a58", "#d05a8a", "#ffc0d4"], fog: 0x30112a,
-    sun: 0xff6a7a, sunOpacity: 0.75, ridges: [0x5a2248, 0x421836, 0x2c1024],
-    ring: [0xff9ab8, 0xffe0e8], arcs: [0xff6a8a, 0xffffff], dust: 0xffc0d4, pillar: 0x3a1430,
-    amb: 0xf0d0e0, hemi: 0xffe0ec,
-    symbols: ["あ", "い", "う", "カ", "ン", "日", "本", "桜", "山", "水"], symColors: ["#ffe0e8", "#ff9ab8", "#ffc0d4"],
-    floor: { pattern: "batik", base: "#1c0a14", line: "rgba(255,154,184,0.5)", major: "rgba(255,224,232,0.95)", dot: "#ffe0e8", side: 0x2a1020, emissive: 0xd03a6a },
-    prop: "candi",
-  },
 };
 
 export class Arena {
@@ -118,8 +92,8 @@ export class Arena {
     this.buildDust();
 
     this.fighters = [
-      this.createFighter(CONFIG.colors.p1, -4.2, Math.PI / 2),
-      this.createFighter(CONFIG.colors.p2, 4.2, -Math.PI / 2),
+      this.createFighter(CONFIG.colors.p1, -4.2, Math.PI / 2 - 0.7, 0),
+      this.createFighter(CONFIG.colors.p2, 4.2, -Math.PI / 2 + 0.7, 1),
     ];
     this.fighters.forEach((f) => this.scene.add(f.group));
     this.auras = this.fighters.map((f) => this.createAura(f));
@@ -136,9 +110,9 @@ export class Arena {
   setQuality(level) {
     const dpr = window.devicePixelRatio || 1;
     const table = {
-      low: { pr: 1, bloom: false, shadow: false, sm: 512, msaa: 0, decor: false, soft: false },
-      medium: { pr: Math.min(dpr, 1.25), bloom: true, shadow: true, sm: 1024, msaa: 2, decor: true, soft: false },
-      high: { pr: Math.min(dpr, 2), bloom: true, shadow: true, sm: 2048, msaa: 4, decor: true, soft: true },
+      low: { pr: 1, bloom: false, bloomOn: false, glow: 0.7, lights: 0.9, shadow: false, sm: 512, msaa: 0, decor: false, soft: false },
+      medium: { pr: Math.min(dpr, 1.25), bloom: [0.28, 0.35, 0.82], glow: 0.55, lights: 0.7, bloomOn: true, shadow: true, sm: 1024, msaa: 2, decor: true, soft: false },
+      high: { pr: Math.min(dpr, 2), bloom: [0.36, 0.45, 0.78], glow: 0.6, lights: 0.75, bloomOn: true, shadow: true, sm: 2048, msaa: 4, decor: true, soft: true },
     };
     const q = table[level] || table.medium;
     this.quality = table[level] ? level : "medium";
@@ -161,6 +135,10 @@ export class Arena {
     this.stars.visible = q.decor;
     this.symbols.forEach((s) => { s.visible = q.decor; });
 
+    if (this.floorTop) this.floorTop.emissiveIntensity = q.glow;
+    if (this.l1) { this.l1.intensity = 1.5 * q.lights; this.l2.intensity = 1.5 * q.lights; }
+    this.ambient.intensity = 0.5;
+
     this.setupPost(q);
     this.resize();
   }
@@ -173,7 +151,7 @@ export class Arena {
       } catch (e) {}
     }
     this.composer = null;
-    if (!q.bloom) return;
+    if (!q.bloomOn) return;
     try {
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
@@ -182,7 +160,7 @@ export class Arena {
       const composer = new EffectComposer(this.renderer, target);
       if (composer.setPixelRatio) composer.setPixelRatio(q.pr);
       composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.85, 0.6, 0.55);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), q.bloom[0], q.bloom[1], q.bloom[2]);
       composer.addPass(this.bloom);
       this.composer = composer;
     } catch (err) {
@@ -210,6 +188,7 @@ export class Arena {
     l1.position.set(-7, 4, 3);
     const l2 = new THREE.PointLight(CONFIG.colors.p2, 1.5, 26);
     l2.position.set(7, 4, 3);
+    this.l1 = l1; this.l2 = l2;
     this.scene.add(l1, l2);
   }
 
@@ -635,80 +614,61 @@ export class Arena {
     this.scene.add(this.dust);
   }
 
-  createFighter(color, x, faceY) {
+  createFighter(color, x, faceY, idx) {
     const group = new THREE.Group();
     group.position.set(x, 0, 0);
     group.rotation.order = "YXZ";
     group.rotation.y = faceY;
 
     const mats = [];
-    const std = (c, metal = 0.55, rough = 0.32) => {
-      const m = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, emissive: 0x000000 });
-      mats.push(m);
+    const cache = new Map();
+    const material = (hex, glow) => {
+      const key = hex + (glow ? "g" : "s");
+      if (cache.has(key)) return cache.get(key);
+      let m;
+      if (glow) {
+        m = new THREE.MeshBasicMaterial({ color: hex });
+      } else {
+        m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0.1, emissive: 0x000000 });
+        mats.push(m);
+      }
+      cache.set(key, m);
       return m;
     };
-    const glow = (c) => new THREE.MeshBasicMaterial({ color: c });
-    const box = (w, h, d, material, px, py, pz, parent) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      m.position.set(px, py, pz);
-      m.castShadow = true;
-      (parent || group).add(m);
-      return m;
-    };
 
-    const bodyMat = std(color);
-    const darkMat = std(0x232a5c, 0.7, 0.35);
-    const trimMat = std(0xdfe6ff, 0.85, 0.2);
+    const nodes = { root: group };
+    ["head", "armL", "armR"].forEach((name) => {
+      const n = new THREE.Group();
+      n.position.set(...FIGHTER_GROUPS[name]);
+      group.add(n);
+      nodes[name] = n;
+    });
+    nodes.core = new THREE.Group();
+    nodes.core.position.set(...FIGHTER_GROUPS.core);
+    nodes.armR.add(nodes.core);
 
-    box(1.5, 1.6, 0.95, bodyMat, 0, 1.75, 0);
-    box(1.1, 0.3, 0.8, darkMat, 0, 0.98, 0);
-    box(1.56, 0.12, 1.0, trimMat, 0, 2.58, 0);
-    box(0.5, 0.95, 0.55, darkMat, -0.4, 0.5, 0);
-    box(0.5, 0.95, 0.55, darkMat, 0.4, 0.5, 0);
-    box(0.6, 0.2, 0.8, trimMat, -0.4, 0.1, 0.1);
-    box(0.6, 0.2, 0.8, trimMat, 0.4, 0.1, 0.1);
-    box(1.05, 1.1, 0.35, darkMat, 0, 1.9, -0.65);
-    box(0.2, 0.7, 0.1, glow(color), -0.28, 1.9, -0.85);
-    box(0.2, 0.7, 0.1, glow(color), 0.28, 1.9, -0.85);
-
-    const head = box(1.15, 0.95, 0.95, bodyMat, 0, 3.15, 0);
-    box(0.95, 0.34, 0.06, glow(0xffffff), 0, 3.2, 0.5);
-    box(0.12, 0.5, 0.7, trimMat, -0.64, 0, 0, head);
-    box(0.12, 0.5, 0.7, trimMat, 0.64, 0, 0, head);
-    box(0.05, 0.5, 0.05, darkMat, 0, 3.85, 0);
-
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), glow(color));
-    ball.position.set(0, 4.15, 0);
-    group.add(ball);
-
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), glow(color));
-    core.position.set(0, 1.95, 0.5);
-    group.add(core);
-    const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.04, 8, 32), trimMat);
-    coreRing.position.set(0, 1.95, 0.5);
-    group.add(coreRing);
-
-    const makeArm = (sx) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(sx * 1.0, 2.45, 0);
-      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), bodyMat);
-      pad.position.set(0, 0.05, 0);
-      pad.castShadow = true;
-      pivot.add(pad);
-      box(0.36, 1.15, 0.36, darkMat, 0, -0.55, 0, pivot);
-      box(0.4, 0.1, 0.4, glow(color), 0, -0.9, 0, pivot);
-      box(0.42, 0.42, 0.42, bodyMat, 0, -1.2, 0, pivot);
-      group.add(pivot);
-      return pivot;
-    };
-    const armL = makeArm(-1);
-    const armR = makeArm(1);
+    FIGHTER_MODELS[idx].parts.forEach((p) => {
+      let geo;
+      if (p.t === "box") geo = new THREE.BoxGeometry(p.s[0], p.s[1], p.s[2]);
+      else if (p.t === "sphere") geo = new THREE.SphereGeometry(p.s[0], 14, 10);
+      else if (p.t === "cone") geo = new THREE.ConeGeometry(p.s[0], p.s[1], 10);
+      else geo = new THREE.CylinderGeometry(p.s[0], p.s[1], p.s[2], 12);
+      const mesh = new THREE.Mesh(geo, material(p.c, p.glow));
+      mesh.position.set(p.p[0], p.p[1], p.p[2]);
+      if (p.r) mesh.rotation.set(p.r[0], p.r[1], p.r[2]);
+      if (p.k) mesh.scale.set(p.k[0], p.k[1], p.k[2]);
+      mesh.castShadow = !p.glow;
+      nodes[p.g].add(mesh);
+    });
 
     return {
-      group, head, armL, armR, mats, core,
+      group, head: nodes.head, armL: nodes.armL, armR: nodes.armR, mats, core: nodes.core,
       baseX: x,
       dir: x < 0 ? 1 : -1,
       color,
+      fx: idx === 0 ? 0x19d0ff : 0x4a5af0,
+      fxLight: idx === 0 ? 0xbff4ff : 0x9fe8ff,
+      fired: false,
       phase: Math.random() * 6,
       dead: false,
     };
@@ -787,33 +747,47 @@ export class Arena {
     const f = this.fighters[from];
     const t = this.fighters[1 - from];
     const big = 0.8 + damage / 35;
-    const col = f.color;
+    const col = f.fx;
 
     this.tween(0.22, (k) => {
       f.armR.rotation.x = -Math.PI / 2 * k;
       f.group.position.x = f.baseX + f.dir * 0.6 * k;
     }, () => {
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.28 * big, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      f.group.updateMatrixWorld(true);
+      const start = new THREE.Vector3();
+      f.core.getWorldPosition(start);
+      f.fired = true;
+
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.26 * big, 16, 16), new THREE.MeshBasicMaterial({ color: f.fxLight }));
       const glowMesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.55 * big, 16, 16),
         new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55 })
       );
       orb.add(glowMesh);
+      const spikeMat = new THREE.MeshBasicMaterial({ color: f.fxLight });
+      for (let i = 0; i < 6; i++) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.09 * big, 0.55 * big, 6), spikeMat);
+        const dirV = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+        sp.position.copy(dirV).multiplyScalar(0.42 * big);
+        sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirV);
+        orb.add(sp);
+      }
       this.addTemp(orb);
 
-      const sx = f.group.position.x + f.dir * 1.4, sy = 2.35;
+      const sx = start.x, sy = start.y, sz = start.z;
       const ex = t.group.position.x, ey = 2.0;
 
       this.boltLight.color.setHex(col);
       this.boltLight.intensity = 2.4;
 
       this.tween(0.42, (k) => {
-        orb.position.set(sx + (ex - sx) * k, sy + (ey - sy) * k + Math.sin(Math.PI * k) * 0.7, 0);
+        orb.position.set(sx + (ex - sx) * k, sy + (ey - sy) * k + Math.sin(Math.PI * k) * 0.7, sz * (1 - k));
         orb.rotation.x += 0.3;
         this.boltLight.position.copy(orb.position);
         if (Math.random() < 0.7) this.burst(orb.position, col, 1, 1.2, 0.5);
       }, () => {
         this.dropTemp(orb);
+        f.fired = false;
         this.boltLight.intensity = 0;
         this.hitReact(1 - from, damage, col);
         if (onHit) onHit();
@@ -872,6 +846,7 @@ export class Arena {
     this.auras.forEach((a) => { a.g.visible = false; });
     this.fighters.forEach((f) => {
       f.dead = false;
+      f.fired = false;
       f.group.position.set(f.baseX, 0, 0);
       f.group.rotation.x = 0;
       f.group.rotation.z = 0;
@@ -933,7 +908,7 @@ export class Arena {
     }
 
     this.fighters.forEach((f, i) => {
-      f.core.scale.setScalar(1 + Math.sin(this.time * 4 + f.phase) * 0.12);
+      f.core.scale.setScalar((1 + Math.sin(this.time * 4 + f.phase) * 0.12) * (f.fired ? 0.2 : 1));
       if (f.dead) return;
       const bob = Math.sin(this.time * 2.2 + f.phase) * 0.08;
       if (this.winner === i) {

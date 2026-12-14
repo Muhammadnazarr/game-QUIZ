@@ -1,13 +1,41 @@
 export const PATCH_NOTES = [
   {
-    version: "2.9",
-    date: "2026-11-24",
-    title: "Pelajaran Bahasa",
+    version: "3.1",
+    date: "2026-11-29",
+    title: "Layar Awal Beranimasi",
     changes: [
-      "Tiga pelajaran baru: Bahasa Indonesia, Bahasa Inggris, dan Bahasa Jepang.",
-      "Tiap pelajaran punya 35 soal per tingkat (Mudah, Sedang, Sulit), sama seperti pelajaran lain.",
-      "Bahasa Jepang: Mudah setara N5, Sedang setara N4, Sulit setara N3.",
-      "Setiap pelajaran baru punya tema arena sendiri dan 20 level V.S. AI.",
+      "Logo Quiz Battle diganti dengan huruf baru bergaya es dan api, lengkap dengan efek kilau dan tebasan.",
+      "Layar menu kini punya latar animasi: langit berbintang, lantai arena, bola energi yang bertabrakan, dan simbol kuis yang melayang.",
+      "Karakter diberi cahaya dan gerak melayang, di sisi kiri dan kanan logo.",
+      "Ditambahkan slogan, kilatan saat MULAI diklik, dan tombol Enter untuk mulai.",
+    ],
+  },
+  {
+    version: "3.0",
+    date: "2026-11-27",
+    title: "Tampilan Awal Baru",
+    changes: [
+      "Layar awal kini menampilkan logo Quiz Battle bersama kedua karakter, Pemain 1 di kanan atas dan Pemain 2 di kiri bawah.",
+      "Animasi masuk: logo muncul membesar lalu mengecil ke ukuran akhir, kedua karakter meluncur dari sisi layar, lalu pilihan mode muncul bergantian.",
+      "Setelah animasi selesai, kedua karakter bergerak naik turun pelan.",
+      "Animasi dimatikan otomatis jika perangkat memakai pengaturan kurangi gerakan.",
+      "Tombol MULAI ditambahkan di layar awal; pilihan mode muncul setelah MULAI diklik.",
+      "Tombol pengaturan (ikon roda gigi) di dalam pertandingan dan di menu Jeda. Pertandingan otomatis dijeda saat pengaturan dibuka.",
+      "Grafis Medium dan High dibuat lebih redup: efek bloom, cahaya karakter, dan glow lantai dikurangi supaya tidak silau.",
+    ],
+  },
+  {
+    version: "2.9",
+    date: "2026-11-27",
+    title: "Revamp Character",
+    changes: [
+      "Robot petarung diganti dua karakter bergaya anime berbentuk model 3D balok, sama gayanya dengan robot sebelumnya.",
+      "Pemain 1: pemuda berjaket biru-putih dengan sabit bercahaya dan percikan listrik biru di tangan.",
+      "Pemain 2: pemuda bertanduk berbaju abu-abu dengan katana dan api biru di tangan.",
+      "Sabit dan katana disandang di punggung masing-masing karakter.",
+      "Karakter berdiri menghadap lawan dengan sudut tiga perempat sehingga wajah terlihat. Animasi serang, terpental, terkunci, kalah, dan menang tetap berjalan.",
+      "Serangan kini keluar dari partikel di tangan karakter: percikan listrik biru untuk Pemain 1 dan api biru untuk Pemain 2. Partikel di tangan mengecil saat ditembakkan, lalu muncul kembali setelah mengenai lawan.",
+      "Warna efek ledakan dan pantulan cahaya mengikuti warna partikel masing-masing karakter.",
     ],
   },
   {
